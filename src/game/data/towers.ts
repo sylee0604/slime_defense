@@ -29,6 +29,7 @@ export interface TowerStats {
   explodeOnHit: boolean;
   camo: boolean;
   armorPierce: boolean; // 갑옷 무시
+  killBonus: number; // 처치 수입 추가 배율(행사)
 }
 
 export interface Upgrade {
@@ -76,6 +77,7 @@ export const BASE_STATS: TowerStats = {
   explodeOnHit: false,
   camo: false,
   armorPierce: false,
+  killBonus: 0,
 };
 
 export const TOWERS: TowerDef[] = [
@@ -192,18 +194,18 @@ export const TOWERS: TowerDef[] = [
     ],
   },
   {
-    kind: 'merchant', name: '상인', role: '웨이브마다 돈을 벌어옴', cost: 550, color: 0xc98f2e, accent: 0x7a4a1a, hotkey: '8',
-    stats: { range: 0, cooldown: 999, income: 90 },
+    kind: 'merchant', name: '상인', role: '2+1 행사: 슬라임 처치 수입 1.5배 + 웨이브 수입', cost: 550, color: 0xc98f2e, accent: 0x7a4a1a, hotkey: '8',
+    stats: { range: 0, cooldown: 999, income: 63, killBonus: 0.5 },
     paths: [
       [
-        { name: '좋은 거래', desc: '웨이브당 수입 +45', cost: 300, apply: (s) => { s.income += 45; } },
-        { name: '시장 개척', desc: '웨이브당 수입 +100', cost: 650, apply: (s) => { s.income += 100; } },
-        { name: '은행가', desc: '웨이브당 수입 +260', cost: 1800, apply: (s) => { s.income += 260; } },
+        { name: '단골 적립', desc: '처치 수입 1.6배', cost: 210, apply: (s) => { s.killBonus = 0.6; } },
+        { name: '3+2 행사', desc: '처치 수입 1.75배', cost: 455, apply: (s) => { s.killBonus = 0.75; } },
+        { name: '1+1 행사', desc: '처치 수입 2배', cost: 1260, apply: (s) => { s.killBonus = 1; } },
       ],
       [
-        { name: '구급 상자', desc: '웨이브마다 생명 +1', cost: 250, apply: (s) => { s.livesPerWave += 1; } },
-        { name: '진료소', desc: '웨이브마다 생명 +3', cost: 550, apply: (s) => { s.livesPerWave += 2; } },
-        { name: '종합 병원', desc: '웨이브마다 생명 +8, 수입 +50', cost: 1400, apply: (s) => { s.livesPerWave += 5; s.income += 50; } },
+        { name: '좋은 거래', desc: '웨이브당 수입 +32', cost: 175, apply: (s) => { s.income += 32; } },
+        { name: '진료소', desc: '웨이브당 수입 +35, 생명 +3', cost: 385, apply: (s) => { s.income += 35; s.livesPerWave += 3; } },
+        { name: '은행가', desc: '웨이브당 수입 +180, 생명 +5', cost: 980, apply: (s) => { s.income += 180; s.livesPerWave += 2; } },
       ],
     ],
   },

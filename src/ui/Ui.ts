@@ -23,7 +23,7 @@ const ICON_WAVE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="curre
 export class Ui {
   private readonly portraits = new Map<TowerKind, string>();
   private readonly els: Record<string, HTMLElement> = {};
-  private last = { money: -1, lives: -1, wave: -1, active: false, speed: 0, auto: false, sel: -1 };
+  private last = { promo: -1, money: -1, lives: -1, wave: -1, active: false, speed: 0, auto: false, sel: -1 };
   private bannerTimer = 0;
   private toastTimer = 0;
 
@@ -74,7 +74,7 @@ export class Ui {
     const top = h('div', 'topbar');
     top.innerHTML = `
       <div class="stat lives" title="생명"><span class="ico">${ICON_HEART}</span><b id="lives">0</b></div>
-      <div class="stat money" title="돈"><span class="ico">${ICON_COIN}</span><b id="money">0</b></div>
+      <div class="stat money" title="돈"><span class="ico">${ICON_COIN}</span><b id="money">0</b><span class="promo" id="promo" title="상인 행사: 슬라임 처치 수입 배율"></span></div>
       <div class="stat wave" title="웨이브"><span class="ico">${ICON_WAVE}</span><b><span id="wave">0</span><small>/<span id="wave-total">30</span></small></b></div>
       <button class="icon-btn" id="btn-pause" aria-label="일시정지" title="일시정지 (Esc)"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg></button>`;
     stage.append(top);
@@ -285,6 +285,12 @@ export class Ui {
   tick(): void {
     const g = this.game;
     const L = this.last;
+    if (g.killBonus !== L.promo) {
+      L.promo = g.killBonus;
+      const p = $('#promo');
+      p.textContent = g.killBonus > 0 ? `행사 ×${(1 + g.killBonus).toFixed(2).replace(/\.?0+$/, '')}` : '';
+      p.style.display = g.killBonus > 0 ? '' : 'none';
+    }
     if (g.money !== L.money) {
       L.money = g.money;
       this.els.money.textContent = g.money.toLocaleString();
@@ -375,7 +381,7 @@ export class Ui {
     };
     const st = t.stats;
     const statLine = t.def.kind === 'merchant'
-      ? `웨이브당 <b>$${st.income}</b>${st.livesPerWave ? ` · 생명 <b>+${st.livesPerWave}</b>` : ''}`
+      ? `처치 수입 <b>×${(1 + st.killBonus).toFixed(2).replace(/\.?0+$/, '')}</b> · 웨이브당 <b>$${st.income}</b>${st.livesPerWave ? ` · 생명 <b>+${st.livesPerWave}</b>` : ''}${st.killBonus < g.killBonus ? '<br><span class="muted">더 좋은 행사가 이미 적용 중 (행사는 중첩 안 됨)</span>' : ''}`
       : `사거리 <b>${st.range > 50 ? '무한' : st.range.toFixed(1)}</b> · 피해 <b>${st.damage || '-'}</b> · 관통 <b>${st.pierce}</b>`;
     info.innerHTML = `
       <div class="info-card sel">

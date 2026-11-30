@@ -55,6 +55,7 @@ kbd {
 .stat.money .ico { color: var(--gold); }
 .stat.wave .ico { color: #6fe08a; }
 .stat.money b { color: #ffe68a; min-width: 4.5ch; }
+.stat .promo { font-size: 0.72rem; font-weight: 900; color: #2a1d00; background: var(--gold); padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
 .stat.lives.low b { color: var(--red); }
 .stat.hit { animation: hit 0.35s; }
 @keyframes hit { 30% { transform: scale(1.15); background: rgba(160, 30, 50, 0.85); } }

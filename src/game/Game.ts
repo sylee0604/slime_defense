@@ -118,6 +118,8 @@ export class Game {
   private blasts: PendingBlast[] = [];
   leaks: Partial<Record<SlimeId, number>> = {};
   private seen = new Set<SlimeId>();
+  killBonus = 0;
+  private promoAcc = 0;
   private spawners: { g: SpawnGroup; n: number; t: number; lane: number }[] = [];
   private uid = 1;
   private acc = 0;
@@ -203,6 +205,8 @@ export class Game {
     this.totalPops = 0;
     this.leaks = {};
     this.seen = new Set();
+    this.killBonus = 0;
+    this.promoAcc = 0;
     this.paused = false;
   }
 
@@ -230,6 +234,7 @@ export class Game {
     this.slimes = [];
     for (const t of this.towers) this.scene.remove(t.model.root);
     this.towers = [];
+    this.killBonus = 0;
     for (const p of this.projectiles) this.releaseProj(p);
     this.projectiles = [];
     this.blasts = [];
@@ -394,11 +399,16 @@ export class Game {
     };
     model.root.rotation.y = t.facing;
     this.towers.push(t);
+    this.updateKillBonus();
     this.effects.ring(x, z, 0xffffff, 0.3, 1.3, 0.35);
     this.effects.burst(x, 0.3, z, 0xd8c8a8, 10, 2.5, 0.08);
     this.sfx('place');
     this.ui.refreshAll();
     return t;
+  }
+
+  private updateKillBonus(): void {
+    this.killBonus = this.towers.reduce((m, t) => Math.max(m, t.stats.killBonus), 0);
   }
 
   select(t: Tower | null): void {
@@ -414,6 +424,7 @@ export class Game {
     t.invested += up.cost;
     t.levels[path]++;
     t.stats = computeStats(t.def, t.levels);
+    this.updateKillBonus();
     this.refreshTowerLook(t);
     this.effects.ring(t.x, t.z, 0xffd447, 0.3, 1.6, 0.45);
     this.effects.burst(t.x, 1.4, t.z, 0xffd447, 18, 3.5, 0.07);
@@ -430,6 +441,7 @@ export class Game {
     this.money += this.sellValue(t);
     this.scene.remove(t.model.root);
     this.towers = this.towers.filter((q) => q !== t);
+    this.updateKillBonus();
     this.effects.burst(t.x, 0.8, t.z, 0xffd447, 14, 3, 0.07);
     this.sfx('coin');
     this.select(null);
@@ -568,6 +580,15 @@ export class Game {
   private pop(s: Slime, tower: Tower | null): void {
     this.releaseSlime(s);
     this.money += s.def.bounty;
+    // 상인 행사: 가장 좋은 행사 하나만 적용 (여러 상인은 중첩 안 됨)
+    if (this.killBonus > 0) {
+      this.promoAcc += s.def.bounty * this.killBonus;
+      if (this.promoAcc >= 1) {
+        const whole = Math.floor(this.promoAcc);
+        this.money += whole;
+        this.promoAcc -= whole;
+      }
+    }
     this.totalPops++;
     if (tower) tower.pops++;
     const color = s.def.color2 && Math.random() < 0.5 ? s.def.color2 : s.def.color;
