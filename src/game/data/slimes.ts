@@ -5,9 +5,9 @@ export type SlimeId =
   | 'red' | 'blue' | 'green' | 'yellow' | 'pink'
   | 'black' | 'white' | 'purple' | 'storm' | 'steel' | 'zebra' | 'rainbow'
   | 'armored' | 'rock'
-  | 'knight' | 'king' | 'emperor' | 'titan' | 'overlord';
+  | 'knight' | 'dasher' | 'king' | 'queen' | 'emperor' | 'golem' | 'phantom' | 'titan' | 'overlord';
 
-export type SlimeGear = 'helm' | 'crown' | 'bigcrown' | 'horns' | 'band';
+export type SlimeGear = 'helm' | 'crown' | 'bigcrown' | 'horns' | 'band' | 'tiara' | 'goggles' | 'hood';
 
 export interface SlimeDef {
   id: SlimeId;
@@ -24,6 +24,11 @@ export interface SlimeDef {
   gear?: SlimeGear;
   bounty: number; // 터질 때 얻는 돈
   desc: string;
+  // 보스 고유 능력
+  spawn?: { id: SlimeId; count: number; every: number }; // 걸으면서 부하를 낳음
+  regen?: number; // 초당 최대 체력 대비 회복 비율
+  phase?: { every: number; dur: number }; // 주기적으로 실체가 사라져 공격 불가
+  dash?: { every: number; dur: number; mul: number }; // 주기적으로 돌진
 }
 
 export const SLIMES: Record<SlimeId, SlimeDef> = {
@@ -42,8 +47,12 @@ export const SLIMES: Record<SlimeId, SlimeDef> = {
   armored: { id: 'armored', name: '갑옷 슬라임', hp: 4, speed: 1.3, radius: 0.6, color: 0x5b5f6b, color2: 0xd9a63a, children: [{ id: 'black', count: 2 }], immune: [], armor: 1, gear: 'band', bounty: 3, desc: '갑옷 1: 피해 1짜리 공격 무시' },
   rock: { id: 'rock', name: '바위 슬라임', hp: 8, speed: 2.2, radius: 0.66, color: 0xa86b3c, children: [{ id: 'rainbow', count: 2 }], immune: [], bounty: 2, desc: '무지개 2마리로 분열' },
   knight: { id: 'knight', name: '기사 슬라임', hp: 45, speed: 1.2, radius: 0.78, color: 0x9aa3b5, color2: 0xc8323c, children: [{ id: 'rainbow', count: 2 }], immune: [], boss: true, gear: 'helm', bounty: 25, desc: '중간 보스, 무지개 2마리로 분열' },
+  dasher: { id: 'dasher', name: '질풍 슬라임', hp: 70, speed: 1.0, radius: 0.8, color: 0xff8a2a, color2: 0x2a2a30, children: [{ id: 'rainbow', count: 2 }], immune: ['ice'], boss: true, gear: 'goggles', dash: { every: 3.5, dur: 0.8, mul: 3.5 }, bounty: 30, desc: '중간 보스, 주기적으로 3.5배 속도로 돌진 · 얼지 않음' },
   king: { id: 'king', name: '킹 슬라임', hp: 200, speed: 0.85, radius: 0.92, color: 0x3aa0ff, color2: 0xffd447, children: [{ id: 'rock', count: 3 }], immune: [], boss: true, gear: 'crown', bounty: 60, desc: '보스' },
+  queen: { id: 'queen', name: '여왕 슬라임', hp: 300, speed: 0.6, radius: 0.98, color: 0xff5fb0, color2: 0xffe08a, children: [{ id: 'rock', count: 3 }], immune: [], boss: true, gear: 'tiara', spawn: { id: 'pink', count: 3, every: 3.5 }, bounty: 90, desc: '보스, 걸으면서 분홍 슬라임을 계속 낳음' },
   emperor: { id: 'emperor', name: '황제 슬라임', hp: 700, speed: 0.32, radius: 1.08, color: 0xd6303a, color2: 0xffd447, children: [{ id: 'king', count: 3 }], immune: [], boss: true, gear: 'bigcrown', bounty: 150, desc: '상위 보스' },
+  golem: { id: 'golem', name: '재생 골렘', hp: 900, speed: 0.3, radius: 1.12, color: 0x6a7a5a, color2: 0x7cff6a, children: [{ id: 'king', count: 2 }], immune: [], armor: 1, boss: true, regen: 0.015, bounty: 180, desc: '상위 보스, 초당 체력 1.5% 회복 · 갑옷 1' },
+  phantom: { id: 'phantom', name: '유령 군주', hp: 1300, speed: 0.35, radius: 1.16, color: 0x9a7aff, color2: 0xe0d8ff, children: [{ id: 'emperor', count: 2 }], immune: [], boss: true, gear: 'hood', phase: { every: 5, dur: 1.6 }, bounty: 300, desc: '상위 보스, 5초마다 1.6초간 투명해져 공격 불가' },
   titan: { id: 'titan', name: '타이탄 슬라임', hp: 2400, speed: 0.22, radius: 1.22, color: 0x2f8f5a, color2: 0xe8e0c8, children: [{ id: 'emperor', count: 2 }], immune: [], armor: 1, boss: true, gear: 'horns', bounty: 400, desc: '최상위 보스, 갑옷 1' },
   overlord: { id: 'overlord', name: '마왕 슬라임', hp: 6000, speed: 0.16, radius: 1.36, color: 0x2a1638, color2: 0xff3b3b, children: [{ id: 'titan', count: 2 }], immune: [], armor: 2, boss: true, gear: 'horns', bounty: 1000, desc: '최종 보스, 갑옷 2' },
 };

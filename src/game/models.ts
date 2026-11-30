@@ -232,6 +232,12 @@ export function slimeMaterial(id: SlimeId): THREE.Material {
     case 'knight':
       m = new THREE.MeshStandardMaterial({ color: d.color, metalness: 0.75, roughness: 0.35, flatShading: id === 'armored' });
       break;
+    case 'golem':
+      m = new THREE.MeshStandardMaterial({ color: d.color, roughness: 0.9, flatShading: true, emissive: 0x1a3a10, emissiveIntensity: 0.6 });
+      break;
+    case 'dasher':
+      m = new THREE.MeshPhysicalMaterial({ color: d.color, roughness: 0.25, clearcoat: 1 });
+      break;
     case 'titan':
       m = new THREE.MeshStandardMaterial({ color: d.color, roughness: 0.55, flatShading: true });
       break;
@@ -331,8 +337,12 @@ export const CROWN_MAT = new THREE.MeshStandardMaterial({ color: 0xffcf3a, metal
 export function buildSlime(id: SlimeId): { root: THREE.Group; body: THREE.Mesh } {
   const d = SLIMES[id];
   const root = new THREE.Group();
-  const geo: THREE.BufferGeometry = id === 'rock' ? SLIME_GEO.rock : SLIME_GEO.body;
-  const body = new THREE.Mesh(geo, slimeMaterial(id));
+  const geo: THREE.BufferGeometry = id === 'rock' || id === 'golem' ? SLIME_GEO.rock : SLIME_GEO.body;
+  // 유령 군주는 투명도를 개별로 바꾸므로 재질을 따로 만든다
+  const material = id === 'phantom'
+    ? new THREE.MeshPhysicalMaterial({ color: d.color, emissive: 0x4a2a9a, emissiveIntensity: 0.6, roughness: 0.2, transparent: true, opacity: 0.85, clearcoat: 1 })
+    : slimeMaterial(id);
+  const body = new THREE.Mesh(geo, material);
   body.castShadow = true;
   body.add(new THREE.Mesh(SLIME_GEO.eyes, EYE_WHITE));
   body.add(new THREE.Mesh(SLIME_GEO.pupils, EYE_PUPIL));
@@ -355,6 +365,28 @@ export function buildSlime(id: SlimeId): { root: THREE.Group; body: THREE.Mesh }
     const horns = new THREE.Mesh(SLIME_GEO.horns, mat(d.color2 ?? 0xe8e0c8, { rough: 0.5 }));
     horns.castShadow = true;
     body.add(horns);
+  } else if (gear === 'tiara') {
+    const tiara = new THREE.Mesh(SLIME_GEO.crown, CROWN_MAT);
+    tiara.scale.set(0.8, 0.6, 0.8);
+    tiara.position.y = 0.3;
+    body.add(tiara);
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), mat(0xff3b8a, { emissive: 0xff1a6a }));
+    gem.position.set(0, 1.0, 0.36);
+    body.add(gem);
+  } else if (gear === 'goggles') {
+    const strap = new THREE.Mesh(SLIME_GEO.band, mat(0x2a2a30));
+    strap.scale.set(1.05, 1, 1.05);
+    strap.position.y = 0.2;
+    body.add(strap);
+    for (const sx of [-0.32, 0.32]) {
+      const lens = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.06, 6, 16), mat(0x2a2a30, { metal: 0.6 }));
+      lens.position.set(sx, 0.24, 0.86);
+      body.add(lens);
+    }
+  } else if (gear === 'hood') {
+    const hood = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.1, 16, 1, true), mat(0x3a2a6a, { rough: 0.8 }));
+    hood.position.y = 0.95;
+    body.add(hood);
   } else if (gear === 'band') {
     const band = new THREE.Mesh(SLIME_GEO.band, mat(d.color2 ?? 0xd9a63a, { metal: 0.8, rough: 0.3 }));
     body.add(band);

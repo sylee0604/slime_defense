@@ -33,6 +33,8 @@ export interface Slime {
   x: number;
   z: number;
   frozen: number;
+  abilT: number;
+  phased: boolean;
   slowT: number;
   slowMul: number;
   slowAfter: number;
@@ -506,7 +508,7 @@ export class Game {
     pooled.ice.visible = false;
     this.scene.add(pooled.root);
     const s: Slime = {
-      uid: this.uid++, id, def, hp, maxHp: hp, dist, pathIdx, x: 0, z: 0, frozen: 0,
+      uid: this.uid++, id, def, hp, maxHp: hp, dist, pathIdx, x: 0, z: 0, frozen: 0, abilT: 0, phased: false,
       slowT: inheritSlow?.slowT ?? 0, slowMul: inheritSlow?.slowMul ?? 1, slowAfter: 0,
       phase: Math.random() * 6, flash: 0, alive: true, root: pooled.root, body: pooled.body, ice: pooled.ice,
     };
@@ -551,9 +553,40 @@ export class Game {
     s.root.rotation.y = tmpSample.angle;
   }
 
+  /** 보스 고유 능력. 이동 속도 배수를 돌려준다 */
+  private bossAbilities(s: Slime, dt: number): number {
+    const d = s.def;
+    s.abilT += dt;
+    let mul = 1;
+    if (d.spawn) {
+      const sp = d.spawn;
+      if (s.abilT >= sp.every) {
+        s.abilT = 0;
+        for (let i = 0; i < sp.count; i++) this.spawnSlime(sp.id, Math.max(0, s.dist - d.radius - i * 0.45), s.pathIdx);
+        this.effects.ring(s.x, s.z, d.color, 0.3, 1.8, 0.4);
+        this.effects.burst(s.x, d.radius, s.z, SLIMES[sp.id].color, 10, 3, 0.09);
+      }
+    }
+    if (d.regen && s.hp < s.maxHp) {
+      s.hp = Math.min(s.maxHp, s.hp + s.maxHp * d.regen * dt);
+      if (this.frame % 20 === 0) this.effects.burst(s.x, d.radius * 1.5, s.z, 0x7cff6a, 2, 1.2, 0.07, -2);
+    }
+    if (d.phase) {
+      const was = s.phased;
+      s.phased = s.abilT % d.phase.every > d.phase.every - d.phase.dur;
+      if (s.phased !== was) this.effects.ring(s.x, s.z, 0xc8b8ff, 0.4, d.radius * 2.2, 0.35, 0.6);
+    }
+    if (d.dash && s.abilT % d.dash.every < d.dash.dur) {
+      mul = d.dash.mul;
+      if (this.frame % 3 === 0) this.effects.burst(s.x, 0.3, s.z, 0xffd0a0, 1, 1.5, 0.08, 4);
+    }
+    return mul;
+  }
+
   /** 피해 처리. 면역이면 false */
   damage(s: Slime, dmg: number, type: DamageType, bossMult: number, tower: Tower | null, hits?: Set<number>): boolean {
     if (!s.alive) return false;
+    if (s.phased) return false;
     if (s.def.immune.includes(type)) {
       this.effects.burst(s.x, s.def.radius, s.z, 0xbfc7d5, 3, 1.5, 0.05);
       return false;
@@ -676,6 +709,7 @@ export class Game {
         continue;
       }
       let mul = 1;
+      if (s.def.boss) mul *= this.bossAbilities(s, dt);
       if (s.slowT > 0) {
         s.slowT -= dt;
         mul = s.slowMul;
@@ -731,7 +765,7 @@ export class Game {
     let best: Slime | null = null;
     let score = -Infinity;
     for (const s of this.slimes) {
-      if (!s.alive) continue;
+      if (!s.alive || s.phased) continue;
       const dx = s.x - t.x;
       const dz = s.z - t.z;
       const d2 = dx * dx + dz * dz;
@@ -755,7 +789,7 @@ export class Game {
   private slimesInRange(x: number, z: number, r: number, max: number, out: Slime[]): Slime[] {
     out.length = 0;
     for (const s of this.slimes) {
-      if (!s.alive) continue;
+      if (!s.alive || s.phased) continue;
       const rr = r + s.def.radius * 0.6;
       if ((s.x - x) ** 2 + (s.z - z) ** 2 <= rr * rr) {
         out.push(s);
@@ -925,7 +959,7 @@ export class Game {
       let next: Slime | null = null;
       let bd = 3.5 * 3.5;
       for (const s of this.slimes) {
-        if (!s.alive || hit.has(s.uid)) continue;
+        if (!s.alive || s.phased || hit.has(s.uid)) continue;
         const d2 = (s.x - cx) ** 2 + (s.z - cz) ** 2;
         if (d2 < bd) {
           bd = d2;
@@ -1032,7 +1066,7 @@ export class Game {
     if (p.x < FIELD.minX - 2 || p.x > FIELD.maxX + 2 || p.z < FIELD.minZ - 2 || p.z > FIELD.maxZ + 2) return false;
 
     for (const s of this.slimes) {
-      if (!s.alive || p.hits.has(s.uid)) continue;
+      if (!s.alive || s.phased || p.hits.has(s.uid)) continue;
       const r = p.radius + s.def.radius;
       if ((s.x - p.x) ** 2 + (s.z - p.z) ** 2 > r * r) continue;
       if (p.kind === 'bomb' || p.kind === 'fireball') {
@@ -1101,7 +1135,12 @@ export class Game {
       s.flash -= dt;
       s.body.scale.set(r * (1 - sq * 0.08) * flash, r * (1 + sq * 0.12) * flash, r * (1 - sq * 0.08) * flash);
       s.body.position.y = r * 0.62 + hop;
+      if (s.def.phase) {
+        const m = s.body.material as THREE.MeshPhysicalMaterial;
+        m.opacity += ((s.phased ? 0.18 : 0.85) - m.opacity) * Math.min(1, dt * 10);
+      }
       if (s.bar) {
+        s.bar.group.visible = !s.phased;
         s.bar.fg.scale.x = Math.max(0, s.hp / s.maxHp);
         s.bar.group.quaternion.copy(s.root.quaternion).invert().multiply(this.camera.quaternion);
       }
@@ -1296,6 +1335,7 @@ export class Game {
       canPlace: (kind: TowerKind, x: number, z: number) => this.canPlaceAt(kind, x, z),
       pathPoints: () => this.map.paths,
       nextWave: () => this.nextWave(),
+      spawn: (id: SlimeId, dist: number) => !!this.spawnSlime(id, dist, 0),
       towerList: () => this.towers.map((t) => ({ kind: t.def.kind, x: t.x, z: t.z, levels: [...t.levels], pops: t.pops })),
       upgradeAt: (i: number, path: 0 | 1) => (this.towers[i] ? this.upgrade(this.towers[i], path) : false),
     };
