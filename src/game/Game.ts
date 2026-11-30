@@ -4,7 +4,7 @@ import { createRenderer, resizeRenderer } from '../core/Renderer';
 import { MAPS, FIELD, PATH_HALF_WIDTH, type MapDef } from './data/maps';
 import { SLIMES, slimeRBE, type DamageType, type SlimeDef, type SlimeId } from './data/slimes';
 import { TOWERS, TOWER_BY_KIND, computeStats, canUpgrade, type TowerDef, type TowerKind, type TowerStats } from './data/towers';
-import { WAVES, type SpawnGroup } from './data/waves';
+import { WAVE_SETS, type SpawnGroup } from './data/waves';
 import { World } from './World';
 import { Effects } from './Effects';
 import { AudioSystem, type Sfx } from './Audio';
@@ -244,10 +244,22 @@ export class Game {
     this.select(null);
   }
 
+  /** 다음 웨이브 구성 (맵 물량 배수 반영) */
+  nextWave(): { id: SlimeId; count: number }[] {
+    const groups = WAVE_SETS[this.map.waveSet][this.wave];
+    if (!groups || this.wave >= this.map.waves) return [];
+    const out = new Map<SlimeId, number>();
+    for (const g of groups) {
+      const n = SLIMES[g.id].boss ? g.count : Math.round(g.count * this.map.crowd);
+      out.set(g.id, (out.get(g.id) ?? 0) + n);
+    }
+    return [...out].map(([id, count]) => ({ id, count }));
+  }
+
   startWave(): void {
     if (this.state !== 'playing' || this.waveActive || this.wave >= this.map.waves) return;
     this.audio.unlock();
-    const groups = WAVES[this.wave];
+    const groups = WAVE_SETS[this.map.waveSet][this.wave];
     this.wave++;
     this.waveActive = true;
     const crowd = this.map.crowd;
@@ -479,7 +491,9 @@ export class Game {
   // ---------------- 슬라임 ----------------
   private spawnSlime(id: SlimeId, dist: number, pathIdx: number, inheritSlow?: Slime): Slime {
     const def = SLIMES[id];
-    const hp = def.hp > 1 ? Math.round(def.hp * this.map.hpMul) : def.hp;
+    // 맵 체력 배수는 웨이브가 진행될수록 서서히 적용 (20웨이브에 최대)
+    const hpMul = 1 + (this.map.hpMul - 1) * Math.min(1, this.wave / 20);
+    const hp = def.hp > 1 ? Math.round(def.hp * hpMul) : def.hp;
     let pooled = this.slimePool.get(id)?.pop();
     if (!pooled) {
       const b = buildSlime(id);
@@ -579,15 +593,12 @@ export class Game {
 
   private pop(s: Slime, tower: Tower | null): void {
     this.releaseSlime(s);
-    this.money += s.def.bounty;
-    // 상인 행사: 가장 좋은 행사 하나만 적용 (여러 상인은 중첩 안 됨)
-    if (this.killBonus > 0) {
-      this.promoAcc += s.def.bounty * this.killBonus;
-      if (this.promoAcc >= 1) {
-        const whole = Math.floor(this.promoAcc);
-        this.money += whole;
-        this.promoAcc -= whole;
-      }
+    // 처치 수입: 맵 배수 × (1 + 상인 행사). 행사는 가장 좋은 것 하나만 적용
+    this.promoAcc += s.def.bounty * ((this.map.bountyMul ?? 1) * (1 + this.killBonus));
+    if (this.promoAcc >= 1) {
+      const whole = Math.floor(this.promoAcc);
+      this.money += whole;
+      this.promoAcc -= whole;
     }
     this.totalPops++;
     if (tower) tower.pops++;
@@ -1284,6 +1295,7 @@ export class Game {
       },
       canPlace: (kind: TowerKind, x: number, z: number) => this.canPlaceAt(kind, x, z),
       pathPoints: () => this.map.paths,
+      nextWave: () => this.nextWave(),
       towerList: () => this.towers.map((t) => ({ kind: t.def.kind, x: t.x, z: t.z, levels: [...t.levels], pops: t.pops })),
       upgradeAt: (i: number, path: 0 | 1) => (this.towers[i] ? this.upgrade(this.towers[i], path) : false),
     };

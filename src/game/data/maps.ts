@@ -1,18 +1,22 @@
-export type Theme = 'meadow' | 'desert' | 'snow' | 'volcano' | 'swamp' | 'ruins' | 'crystal' | 'castle';
+import type { WaveSet } from './waves';
+
+export type Theme = 'meadow' | 'desert' | 'snow' | 'volcano' | 'swamp' | 'ruins' | 'crystal' | 'castle' | 'beach' | 'graveyard' | 'sky' | 'factory';
 
 export interface MapDef {
   id: string;
   name: string;
   difficulty: string;
-  tier: number; // 0 쉬움 ~ 4 지옥
+  tier: number; // 0 쉬움 ~ 5 악몽
   desc: string;
   theme: Theme;
   lives: number;
   money: number;
   waves: number;
+  waveSet: WaveSet; // 적이 강해지는 패턴
   hpMul: number; // 체력이 여러 칸인 적(바위·갑옷·보스)의 체력 배수
   speedMul: number;
   crowd: number; // 일반 슬라임 수 배수
+  bountyMul?: number; // 처치 수입 배수 (기본 1)
   paths: [number, number][][]; // XZ 웨이포인트, 여러 갈래 가능
   ponds: { x: number; z: number; r: number }[]; // 배치 불가 장애물(물·용암·유적 등)
   propCount: number;
@@ -24,7 +28,7 @@ export const MAPS: MapDef[] = [
   {
     id: 'meadow', name: '초록 들판', difficulty: '쉬움', tier: 0, theme: 'meadow',
     desc: '길고 구불구불한 시골길. 처음 하기 좋은 맵',
-    lives: 150, money: 650, waves: 30, hpMul: 1, speedMul: 1, crowd: 1,
+    lives: 150, money: 650, waves: 30, waveSet: 'classic', hpMul: 1, speedMul: 1, crowd: 1,
     paths: [[[-22, -8], [-12, -8], [-12, 6], [-4, 6], [-4, -9], [5, -9], [5, 8], [13, 8], [13, -4], [22, -4]]],
     ponds: [{ x: 16.5, z: 4, r: 1.8 }],
     propCount: 26, seed: 11,
@@ -32,7 +36,7 @@ export const MAPS: MapDef[] = [
   {
     id: 'desert', name: '모래 협곡', difficulty: '쉬움', tier: 0, theme: 'desert',
     desc: '오아시스를 끼고 도는 협곡. 배치 공간이 좁다',
-    lives: 100, money: 650, waves: 30, hpMul: 1.1, speedMul: 1.05, crowd: 1.15,
+    lives: 100, money: 650, waves: 30, waveSet: 'classic', hpMul: 1.1, speedMul: 1.05, crowd: 1.15,
     paths: [[[-22, 0], [-13, 0], [-13, -9], [-3, -9], [-3, 8], [7, 8], [7, -6], [14, -6], [14, 14]]],
     ponds: [{ x: 2, z: -1.5, r: 2.4 }, { x: -17, z: 7.5, r: 1.6 }],
     propCount: 30, seed: 27,
@@ -40,7 +44,7 @@ export const MAPS: MapDef[] = [
   {
     id: 'snow', name: '눈꽃 마을', difficulty: '보통', tier: 1, theme: 'snow',
     desc: '짧은 길, 한가운데 얼어붙은 호수',
-    lives: 80, money: 650, waves: 30, hpMul: 1.3, speedMul: 1.1, crowd: 1.3,
+    lives: 80, money: 650, waves: 30, waveSet: 'classic', hpMul: 1.3, speedMul: 1.1, crowd: 1.3,
     paths: [[[-22, 6], [-8, 6], [-8, -6], [8, -6], [8, 6], [22, 6]]],
     ponds: [{ x: 0, z: 0.5, r: 3.0 }],
     propCount: 30, seed: 53,
@@ -48,7 +52,7 @@ export const MAPS: MapDef[] = [
   {
     id: 'volcano', name: '용암 화산', difficulty: '어려움', tier: 2, theme: 'volcano',
     desc: '용암 웅덩이가 명당을 막는다. 짧은 길에 적이 많고 빠르다',
-    lives: 70, money: 650, waves: 40, hpMul: 1.35, speedMul: 1.15, crowd: 1.3,
+    lives: 70, money: 650, waves: 40, waveSet: 'classic', hpMul: 1.35, speedMul: 1.15, crowd: 1.3,
     paths: [[[-22, -9], [-8, -9], [-8, 7], [8, 7], [8, -9], [22, -9]]],
     ponds: [{ x: 0, z: -2, r: 2.6 }, { x: 0, z: -10, r: 1.6 }, { x: -15, z: 1, r: 2.1 }, { x: 15, z: 0, r: 2.1 }, { x: -13, z: 10.5, r: 1.6 }],
     propCount: 26, seed: 71,
@@ -56,7 +60,7 @@ export const MAPS: MapDef[] = [
   {
     id: 'swamp', name: '갈림길 늪', difficulty: '매우 어려움', tier: 3, theme: 'swamp',
     desc: '두 갈래 길이 중간에서 합쳐진다. 양쪽을 모두 지켜야 한다',
-    lives: 60, money: 700, waves: 40, hpMul: 1.35, speedMul: 1.12, crowd: 1.25,
+    lives: 60, money: 700, waves: 40, waveSet: 'classic', hpMul: 1.35, speedMul: 1.12, crowd: 1.25,
     paths: [
       [[-22, -8], [-8, -8], [-8, 1], [6, 1], [6, -7], [22, -7]],
       [[-16, 14], [-16, 6], [0, 6], [0, 1], [6, 1], [6, -7], [22, -7]],
@@ -67,7 +71,7 @@ export const MAPS: MapDef[] = [
   {
     id: 'ruins', name: '정글 유적', difficulty: '매우 어려움', tier: 3, theme: 'ruins',
     desc: '무너진 석상들 사이로 짧게 꺾이는 길. 적이 빠르다',
-    lives: 50, money: 700, waves: 40, hpMul: 1.35, speedMul: 1.2, crowd: 1.1,
+    lives: 50, money: 700, waves: 40, waveSet: 'classic', hpMul: 1.35, speedMul: 1.2, crowd: 1.1,
     paths: [[[-10, -14], [-10, 6], [0, 6], [0, -6], [10, -6], [10, 14]]],
     ponds: [{ x: 5, z: 0, r: 2.0 }, { x: -5, z: 0, r: 2.0 }, { x: -15.5, z: -5, r: 2.0 }, { x: 15.5, z: 5, r: 2.0 }],
     propCount: 30, seed: 97,
@@ -75,7 +79,7 @@ export const MAPS: MapDef[] = [
   {
     id: 'crystal', name: '수정 동굴', difficulty: '지옥', tier: 4, theme: 'crystal',
     desc: '서로 교차하는 두 길, 각자 다른 출구로 빠져나간다',
-    lives: 50, money: 900, waves: 40, hpMul: 1.3, speedMul: 1.12, crowd: 1,
+    lives: 50, money: 900, waves: 40, waveSet: 'classic', hpMul: 1.3, speedMul: 1.12, crowd: 1,
     paths: [
       [[-22, -9], [-4, -9], [-4, 9], [22, 9]],
       [[-22, 4], [9, 4], [9, -9], [22, -9]],
@@ -86,13 +90,52 @@ export const MAPS: MapDef[] = [
   {
     id: 'castle', name: '마왕성', difficulty: '지옥', tier: 4, theme: 'castle',
     desc: '위아래에서 몰려와 성문 앞에서 합류. 길이 아주 짧다',
-    lives: 40, money: 950, waves: 40, hpMul: 1.4, speedMul: 1.15, crowd: 1,
+    lives: 40, money: 950, waves: 40, waveSet: 'classic', hpMul: 1.4, speedMul: 1.15, crowd: 1,
     paths: [
       [[-12, -14], [-12, -6], [4, -6], [4, 0], [15, 0]],
       [[-12, 14], [-12, 6], [4, 6], [4, 0], [15, 0]],
     ],
     ponds: [{ x: -4, z: 0, r: 2.6 }, { x: -18, z: 0, r: 1.8 }],
     propCount: 26, seed: 131,
+  },
+  {
+    id: 'graveyard', name: '유령 묘지', difficulty: '매우 어려움', tier: 3, theme: 'graveyard', waveSet: 'chaos',
+    desc: '혼돈의 면역: 웨이브마다 통하지 않는 공격이 바뀐다. 두 갈래 길',
+    lives: 50, money: 900, waves: 40, hpMul: 1.8, speedMul: 1.1, crowd: 1,
+    paths: [
+      [[-22, -7], [-10, -7], [-10, 0], [2, 0], [2, -9], [22, -9]],
+      [[-22, 8], [-3, 8], [-3, 0], [2, 0], [2, -9], [22, -9]],
+    ],
+    ponds: [{ x: 10, z: -3, r: 2.0 }, { x: -16, z: 0.5, r: 1.8 }, { x: 10, z: 7, r: 2.2 }],
+    propCount: 30, seed: 167,
+  },
+  {
+    id: 'beach', name: '해적 해안', difficulty: '지옥', tier: 4, theme: 'beach', waveSet: 'rush',
+    desc: '물량 러시: 빠른 적이 수백 마리씩 쏟아지고, 처치 수입이 적다',
+    lives: 60, money: 900, waves: 40, hpMul: 1.8, speedMul: 1.15, crowd: 1.1, bountyMul: 0.9,
+    paths: [[[-22, 10], [-14, 10], [-14, -8], [-4, -8], [-4, 4], [6, 4], [6, -8], [16, -8], [16, 14]]],
+    ponds: [{ x: -9, z: -1.5, r: 2.0 }, { x: 11, z: -1.5, r: 2.0 }, { x: 1, z: 9.5, r: 2.2 }],
+    propCount: 28, seed: 151,
+  },
+  {
+    id: 'sky', name: '공중 정원', difficulty: '지옥', tier: 4, theme: 'sky', waveSet: 'boss',
+    desc: '보스 러시: 12웨이브부터 보스가 자주 오고, 후반 보스 체력이 2배가 넘는다',
+    lives: 50, money: 800, waves: 40, hpMul: 2.2, speedMul: 1.1, crowd: 1,
+    paths: [[[-22, 0], [-14, 0], [-14, -9], [14, -9], [14, 9], [-6, 9], [-6, 3], [22, 3]]],
+    ponds: [{ x: 0, z: -3, r: 2.6 }, { x: -17, z: 7, r: 2.0 }, { x: 18, z: -4, r: 1.6 }],
+    propCount: 24, seed: 181,
+  },
+  {
+    id: 'factory', name: '독성 공장', difficulty: '악몽', tier: 5, theme: 'factory', waveSet: 'fortress',
+    desc: '철벽 요새: 강철·갑옷 투성이. 세 갈래 길이 출구 앞에서 합류',
+    lives: 60, money: 1500, waves: 40, hpMul: 1.8, speedMul: 1.1, crowd: 1,
+    paths: [
+      [[-22, -8], [-8, -8], [-8, 0], [22, 0]],
+      [[-22, 8], [-8, 8], [-8, 0], [22, 0]],
+      [[6, -14], [6, 0], [22, 0]],
+    ],
+    ponds: [{ x: -15, z: 0, r: 2.0 }, { x: 0, z: -6, r: 2.0 }, { x: 0, z: 6, r: 2.0 }, { x: 14, z: 7, r: 2.0 }],
+    propCount: 26, seed: 197,
   },
 ];
 

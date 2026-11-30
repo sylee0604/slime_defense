@@ -20,6 +20,10 @@ const PALETTES: Record<Theme, Palette> = {
   ruins: { bg: 0x6fa3a0, ground: 0x4e9a48, ground2: 0x3f8a3e, side: 0x5a4a38, path: 0xb8ae96, pathEdge: 0x8a8070, water: 0x8a8475 },
   crystal: { bg: 0x1e1830, ground: 0x3c3350, ground2: 0x332b46, side: 0x221c30, path: 0x7a6f92, pathEdge: 0x584e70, water: 0xc77dff },
   castle: { bg: 0x241c26, ground: 0x3f3f46, ground2: 0x35353c, side: 0x232328, path: 0x6e6470, pathEdge: 0x4c4450, water: 0x7a1020 },
+  beach: { bg: 0x5ec8e8, ground: 0xf0d9a0, ground2: 0xe6cb8a, side: 0xb99a62, path: 0xc9a46a, pathEdge: 0xa3814e, water: 0x22b4d8 },
+  graveyard: { bg: 0x1f2430, ground: 0x3e4a3a, ground2: 0x343f32, side: 0x2a2a2e, path: 0x6a6358, pathEdge: 0x4a453e, water: 0x5aff9a },
+  sky: { bg: 0xa8dcff, ground: 0x8fdc7a, ground2: 0x7dcc6a, side: 0xf4f8ff, path: 0xf2e6c8, pathEdge: 0xd6c8a6, water: 0x6fc4ff },
+  factory: { bg: 0x2e3238, ground: 0x6a6e74, ground2: 0x5e6268, side: 0x3a3d42, path: 0x3e4146, pathEdge: 0xe0b020, water: 0x7cff3a },
 };
 
 export class World {
@@ -48,6 +52,16 @@ export class World {
     this.group.add(slab);
 
     const rand = createSeededRandom(this.map.seed);
+    if (this.map.theme === 'sky') {
+      const cloud = mat(0xffffff, { rough: 1 });
+      for (let i = 0; i < 18; i++) {
+        const c = new THREE.Mesh(new THREE.SphereGeometry(1.5 + rand() * 1.5, 12, 10), cloud);
+        const edge = rand() < 0.5;
+        c.position.set(edge ? (rand() < 0.5 ? -22 : 22) : THREE.MathUtils.lerp(-22, 22, rand()), -2.6 - rand(), edge ? THREE.MathUtils.lerp(-14, 14, rand()) : (rand() < 0.5 ? -14.5 : 14.5));
+        c.scale.y = 0.55;
+        this.group.add(c);
+      }
+    }
     // 바닥 얼룩
     const patchGeo = new THREE.CircleGeometry(1, 20);
     for (let i = 0; i < 26; i++) {
@@ -118,17 +132,31 @@ export class World {
       this.group.add(light);
       return;
     }
-    const glowing = theme === 'volcano' || theme === 'castle';
+    if (theme === 'sky') {
+      // 구름 사이로 뚫린 구멍
+      const hole = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshBasicMaterial({ color: 0x6fb8f0 }));
+      hole.rotation.x = -Math.PI / 2;
+      hole.position.set(x, 0.02, z);
+      this.group.add(hole);
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const puff = add(new THREE.Mesh(new THREE.SphereGeometry(0.45 + rand() * 0.25, 10, 8), mat(0xffffff, { rough: 1 })), false);
+        puff.position.set(x + Math.cos(a) * r, 0.15, z + Math.sin(a) * r);
+        puff.scale.y = 0.6;
+      }
+      return;
+    }
+    const glowing = theme === 'volcano' || theme === 'castle' || theme === 'graveyard' || theme === 'factory';
     const water = new THREE.Mesh(
       new THREE.CylinderGeometry(r, r, 0.08, 40),
       glowing
-        ? new THREE.MeshStandardMaterial({ color: p.water, emissive: p.water, emissiveIntensity: theme === 'volcano' ? 0.75 : 0.8, roughness: 0.6 })
+        ? new THREE.MeshStandardMaterial({ color: p.water, emissive: p.water, emissiveIntensity: theme === 'volcano' ? 0.75 : theme === 'castle' ? 0.8 : 0.55, roughness: 0.6 })
         : new THREE.MeshStandardMaterial({ color: p.water, roughness: theme === 'snow' ? 0.15 : 0.05, metalness: 0.1, transparent: true, opacity: 0.88 }),
     );
     water.position.set(x, 0.03, z);
     water.receiveShadow = !glowing;
     this.group.add(water);
-    const rimColor = theme === 'snow' ? 0xffffff : theme === 'volcano' ? 0x2a1f1e : theme === 'castle' ? 0x55525c : theme === 'swamp' ? 0x4a3f2c : 0x8e8a80;
+    const rimColor = theme === 'factory' ? 0xe0b020 : theme === 'beach' ? 0xbfae8a : theme === 'graveyard' ? 0x4a4a52 : theme === 'snow' ? 0xffffff : theme === 'volcano' ? 0x2a1f1e : theme === 'castle' ? 0x55525c : theme === 'swamp' ? 0x4a3f2c : 0x8e8a80;
     const rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.16, 6, 40), mat(rimColor, { rough: 0.95, flat: theme === 'volcano' }));
     rim.rotation.x = Math.PI / 2;
     rim.position.set(x, 0.05, z);
@@ -146,6 +174,11 @@ export class World {
         pad.position.set(x + Math.cos(a) * r * 0.55, 0.08, z + Math.sin(a) * r * 0.55);
         this.group.add(pad);
       }
+    }
+    if (theme === 'graveyard' || theme === 'factory') {
+      const light = new THREE.PointLight(theme === 'factory' ? 0x7cff3a : 0x5aff9a, 5, r * 4, 2);
+      light.position.set(x, 1.2, z);
+      this.group.add(light);
     }
     if (theme === 'castle') {
       const light = new THREE.PointLight(0xff2030, 5, r * 4, 2);
@@ -465,6 +498,101 @@ export class World {
         // 석순
         add(new THREE.ConeGeometry(0.45, 1.6, 7), mat(0x4a4060, { flat: true, rough: 1 }), 0, 0.8, 0);
         add(new THREE.ConeGeometry(0.28, 0.9, 7), mat(0x4a4060, { flat: true, rough: 1 }), 0.45, 0.45, 0.1);
+        radius = 0.6 * s;
+      }
+    } else if (theme === 'beach') {
+      if (k < 0.45) {
+        const trunk = add(new THREE.CylinderGeometry(0.1, 0.16, 1.9, 6), mat(0x9a7a4a), 0, 0.95, 0);
+        trunk.rotation.z = 0.18;
+        for (let i = 0; i < 6; i++) {
+          const leaf = add(new THREE.BoxGeometry(1.2, 0.04, 0.3), mat(0x3aa04a, { flat: true }), 0.15, 1.9, 0);
+          leaf.rotation.y = (i / 6) * Math.PI * 2;
+          leaf.rotation.z = -0.35;
+          leaf.translateX(0.5);
+        }
+        add(new THREE.SphereGeometry(0.1, 6, 5), mat(0x6a4a2a), 0.2, 1.8, 0.1);
+        radius = 0.6 * s;
+      } else if (k < 0.65) {
+        // 파라솔
+        add(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 6), mat(0xeeeeee), 0, 0.8, 0);
+        add(new THREE.ConeGeometry(0.9, 0.35, 8), mat([0xff5a5a, 0x3d8bf0, 0xffd447][Math.floor(rand() * 3)]), 0, 1.65, 0);
+        add(new THREE.BoxGeometry(0.5, 0.03, 1.0), mat(0x5ac8ff), 0.6, 0.03, 0.2);
+        radius = 0.7 * s;
+      } else if (k < 0.85) {
+        // 나무 통과 보물상자
+        add(new THREE.CylinderGeometry(0.3, 0.3, 0.7, 10), mat(0x8a5a2e), 0, 0.35, 0);
+        add(new THREE.BoxGeometry(0.7, 0.4, 0.45), mat(0x7a4a22), 0.55, 0.2, 0.3);
+        add(new THREE.BoxGeometry(0.72, 0.06, 0.47), mat(0xffd447, { metal: 0.7, rough: 0.3 }), 0.55, 0.42, 0.3);
+        radius = 0.6 * s;
+      } else {
+        add(new THREE.DodecahedronGeometry(0.55, 0), mat(0x9a9080, { flat: true, rough: 1 }), 0, 0.3, 0);
+        add(new THREE.ConeGeometry(0.12, 0.2, 6), mat(0xffb0c0), 0.4, 0.1, 0.3).rotation.x = Math.PI / 2;
+      }
+    } else if (theme === 'graveyard') {
+      if (k < 0.45) {
+        // 묘비
+        const stone = mat(0x7a7c84, { flat: true, rough: 1 });
+        add(new THREE.BoxGeometry(0.6, 0.8, 0.18), stone, 0, 0.4, 0);
+        add(new THREE.CylinderGeometry(0.3, 0.3, 0.18, 12, 1, false, 0, Math.PI), stone, 0, 0.8, 0).rotation.set(Math.PI / 2, 0, Math.PI / 2);
+        add(new THREE.BoxGeometry(0.7, 0.06, 1.0), mat(0x4a3a2a), 0, 0.03, 0.55);
+        radius = 0.55 * s;
+      } else if (k < 0.65) {
+        // 호박
+        add(new THREE.SphereGeometry(0.4, 12, 8), mat(0xf07a1a, { rough: 0.6 }), 0, 0.32, 0).scale.y = 0.75;
+        add(new THREE.CylinderGeometry(0.05, 0.06, 0.18, 5), mat(0x4a6a2a), 0, 0.66, 0);
+        add(new THREE.BoxGeometry(0.22, 0.08, 0.05), mat(0xffd23a, { emissive: 0xffa010 }), 0, 0.32, 0.38);
+        radius = 0.5 * s;
+      } else if (k < 0.85) {
+        const wood = mat(0x2e2a2c, { rough: 1 });
+        add(new THREE.CylinderGeometry(0.1, 0.2, 1.8, 6), wood, 0, 0.9, 0);
+        add(new THREE.CylinderGeometry(0.05, 0.08, 0.9, 5), wood, 0.3, 1.5, 0).rotation.z = -0.9;
+        add(new THREE.CylinderGeometry(0.05, 0.08, 0.7, 5), wood, -0.25, 1.3, 0).rotation.z = 1.0;
+        radius = 0.5 * s;
+      } else {
+        // 유령 등불
+        add(new THREE.CylinderGeometry(0.04, 0.05, 1.3, 6), mat(0x222226), 0, 0.65, 0);
+        add(new THREE.SphereGeometry(0.16, 8, 6), mat(0x9affc0, { emissive: 0x3aff8a }), 0, 1.4, 0);
+        radius = 0.4 * s;
+      }
+    } else if (theme === 'sky') {
+      if (k < 0.4) {
+        // 구름 덩어리
+        const cloud = mat(0xffffff, { rough: 1 });
+        add(new THREE.SphereGeometry(0.6, 12, 10), cloud, 0, 0.5, 0);
+        add(new THREE.SphereGeometry(0.45, 12, 10), cloud, 0.55, 0.4, 0.1);
+        add(new THREE.SphereGeometry(0.4, 12, 10), cloud, -0.5, 0.38, -0.1);
+        radius = 0.8 * s;
+      } else if (k < 0.75) {
+        // 꽃 나무
+        add(new THREE.CylinderGeometry(0.12, 0.18, 1.0, 7), mat(0x8a6a52), 0, 0.5, 0);
+        add(new THREE.IcosahedronGeometry(0.75, 1), mat([0xffb0d0, 0xfff0a0, 0xc0e8ff][Math.floor(rand() * 3)], { flat: true }), 0, 1.35, 0);
+        radius = 0.6 * s;
+      } else {
+        // 하얀 기둥
+        add(new THREE.CylinderGeometry(0.3, 0.35, 1.8, 10), mat(0xf4f0e6), 0, 0.9, 0);
+        add(new THREE.BoxGeometry(0.8, 0.15, 0.8), mat(0xe8e2d4), 0, 1.85, 0);
+        radius = 0.5 * s;
+      }
+    } else if (theme === 'factory') {
+      if (k < 0.4) {
+        // 상자 더미
+        const wood = mat(0x9a7448, { flat: true });
+        add(new THREE.BoxGeometry(0.8, 0.8, 0.8), wood, 0, 0.4, 0);
+        add(new THREE.BoxGeometry(0.6, 0.6, 0.6), wood, 0.1, 1.1, 0.05).rotation.y = 0.4;
+        add(new THREE.BoxGeometry(0.6, 0.6, 0.6), mat(0x6a7a8a, { metal: 0.6 }), 0.75, 0.3, 0.2);
+        radius = 0.8 * s;
+      } else if (k < 0.7) {
+        // 독극물 드럼통
+        for (let i = 0; i < 2; i++) {
+          add(new THREE.CylinderGeometry(0.28, 0.28, 0.8, 12), mat(0xe0b020, { metal: 0.4, rough: 0.5 }), i * 0.6 - 0.3, 0.4, (i % 2) * 0.3);
+          add(new THREE.CylinderGeometry(0.29, 0.29, 0.1, 12), mat(0x222222), i * 0.6 - 0.3, 0.55, (i % 2) * 0.3);
+        }
+        radius = 0.6 * s;
+      } else {
+        // 굴뚝
+        add(new THREE.CylinderGeometry(0.35, 0.45, 2.6, 10), mat(0x8a4a3a, { flat: true }), 0, 1.3, 0);
+        add(new THREE.CylinderGeometry(0.4, 0.4, 0.15, 10), mat(0xeeeeee), 0, 2.2, 0);
+        add(new THREE.SphereGeometry(0.4, 8, 6), mat(0x9aa0a6, { rough: 1 }), 0.1, 2.9, 0);
         radius = 0.6 * s;
       }
     } else {

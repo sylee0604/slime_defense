@@ -41,7 +41,7 @@ export const SLIMES: Record<SlimeId, SlimeDef> = {
   rainbow: { id: 'rainbow', name: '무지개 슬라임', hp: 1, speed: 2.0, radius: 0.6, color: 0xff9f2e, color2: 0x9b5cff, children: [{ id: 'zebra', count: 2 }], immune: [], bounty: 1, desc: '얼룩 2마리로 분열' },
   armored: { id: 'armored', name: '갑옷 슬라임', hp: 4, speed: 1.3, radius: 0.6, color: 0x5b5f6b, color2: 0xd9a63a, children: [{ id: 'black', count: 2 }], immune: [], armor: 1, gear: 'band', bounty: 3, desc: '갑옷 1: 피해 1짜리 공격 무시' },
   rock: { id: 'rock', name: '바위 슬라임', hp: 8, speed: 2.2, radius: 0.66, color: 0xa86b3c, children: [{ id: 'rainbow', count: 2 }], immune: [], bounty: 2, desc: '무지개 2마리로 분열' },
-  knight: { id: 'knight', name: '기사 슬라임', hp: 60, speed: 1.2, radius: 0.78, color: 0x9aa3b5, color2: 0xc8323c, children: [{ id: 'rock', count: 2 }], immune: [], boss: true, gear: 'helm', bounty: 25, desc: '중간 보스' },
+  knight: { id: 'knight', name: '기사 슬라임', hp: 45, speed: 1.2, radius: 0.78, color: 0x9aa3b5, color2: 0xc8323c, children: [{ id: 'rainbow', count: 2 }], immune: [], boss: true, gear: 'helm', bounty: 25, desc: '중간 보스, 무지개 2마리로 분열' },
   king: { id: 'king', name: '킹 슬라임', hp: 200, speed: 0.85, radius: 0.92, color: 0x3aa0ff, color2: 0xffd447, children: [{ id: 'rock', count: 3 }], immune: [], boss: true, gear: 'crown', bounty: 60, desc: '보스' },
   emperor: { id: 'emperor', name: '황제 슬라임', hp: 700, speed: 0.32, radius: 1.08, color: 0xd6303a, color2: 0xffd447, children: [{ id: 'king', count: 3 }], immune: [], boss: true, gear: 'bigcrown', bounty: 150, desc: '상위 보스' },
   titan: { id: 'titan', name: '타이탄 슬라임', hp: 2400, speed: 0.22, radius: 1.22, color: 0x2f8f5a, color2: 0xe8e0c8, children: [{ id: 'emperor', count: 2 }], immune: [], armor: 1, boss: true, gear: 'horns', bounty: 400, desc: '최상위 보스, 갑옷 1' },

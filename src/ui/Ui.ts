@@ -3,6 +3,7 @@ import type { Game } from '../game/Game';
 import { TARGET_LABEL } from '../game/Game';
 import { MAPS, FIELD } from '../game/data/maps';
 import { SLIMES } from '../game/data/slimes';
+import { WAVE_SET_LABEL } from '../game/data/waves';
 import { TOWERS, canUpgrade, type TowerKind } from '../game/data/towers';
 import { buildHuman } from '../game/models';
 
@@ -86,6 +87,7 @@ export class Ui {
       <div class="shop" id="shop"></div>
       <div class="info" id="info"></div>
       <div class="controls">
+        <div class="next-wave" id="next-wave"></div>
         <button class="btn primary big" id="btn-start"><span id="start-label">웨이브 시작</span><small>Space</small></button>
         <div class="row">
           <button class="btn" id="btn-speed" title="게임 속도 (F)">▶ 1x</button>
@@ -152,7 +154,7 @@ export class Ui {
           </svg>
           <span class="map-title">${m.name}<span class="diff d${m.tier}">${m.difficulty}</span></span>
           <span class="map-desc">${m.desc}</span>
-          <span class="map-meta"><span>♥ ${m.lives}</span><span class="waves">${m.waves}웨이브</span>${m.paths.length > 1 ? '<span class="tag">두 갈래</span>' : ''}${m.hpMul > 1 ? `<span class="tag">체력 ×${m.hpMul}</span>` : ''}${m.speedMul > 1 ? `<span class="tag">속도 ×${m.speedMul}</span>` : ''}${m.crowd > 1 ? `<span class="tag">물량 ×${m.crowd}</span>` : ''}<span class="best" data-best="${m.id}"></span></span>
+          <span class="map-meta"><span>♥ ${m.lives}</span><span class="waves">${m.waves}웨이브</span>${m.waveSet !== 'classic' ? `<span class="tag pattern">${WAVE_SET_LABEL[m.waveSet]}</span>` : ''}${m.paths.length > 2 ? '<span class="tag">세 갈래</span>' : ''}${m.paths.length === 2 ? '<span class="tag">두 갈래</span>' : ''}${m.hpMul > 1 ? `<span class="tag">체력 ×${m.hpMul}</span>` : ''}${m.speedMul > 1 ? `<span class="tag">속도 ×${m.speedMul}</span>` : ''}${m.crowd > 1 ? `<span class="tag">물량 ×${m.crowd}</span>` : ''}<span class="best" data-best="${m.id}"></span></span>
         </button>`;
     }).join('');
     menu.innerHTML = `
@@ -160,7 +162,7 @@ export class Ui {
         <div class="title-block">
           <div class="title-slimes"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div>
           <h1>슬라임 러시 <span>디펜스</span></h1>
-          <p>마을로 몰려오는 슬라임을 막아라! 사람 영웅 8명을 배치하고 업그레이드해서 마지막 웨이브까지 버티세요. 맵 8개, 쉬움부터 지옥까지.</p>
+          <p>마을로 몰려오는 슬라임을 막아라! 사람 영웅 8명을 배치하고 업그레이드해서 마지막 웨이브까지 버티세요. 맵 12개, 쉬움부터 악몽까지. 맵마다 적이 강해지는 패턴이 달라요.</p>
         </div>
         <div class="map-grid">${cards}</div>
         <details class="bestiary"><summary>슬라임 도감 (${Object.keys(SLIMES).length}종)</summary><div class="bestiary-grid">${Object.values(SLIMES).map((d) => `
@@ -248,6 +250,7 @@ export class Ui {
     const b = this.els.banner;
     b.textContent = text;
     b.classList.toggle('boss', boss);
+    b.classList.toggle('long', text.length > 30);
     b.classList.remove('show');
     void b.offsetWidth;
     b.classList.add('show');
@@ -312,6 +315,13 @@ export class Ui {
       start.disabled = g.waveActive || g.wave >= g.map.waves || g.state !== 'playing';
       $('#start-label').textContent = g.waveActive ? `웨이브 ${g.wave} 진행 중` : `웨이브 ${g.wave + 1} 시작`;
       $('#btn-speed').textContent = `${'▶'.repeat(g.speed)} ${g.speed}x`;
+      const next = g.nextWave();
+      $('#next-wave').innerHTML = next.length
+        ? `<span class="nw-title">다음 웨이브 ${g.wave + 1}</span>${next.map(({ id, count }) => {
+            const d = SLIMES[id];
+            return `<span class="nw${d.boss ? ' boss' : ''}" title="${d.name}: ${d.desc}"><i style="--c:#${d.color.toString(16).padStart(6, '0')};--c2:#${(d.color2 ?? d.color).toString(16).padStart(6, '0')}"></i>${d.name.replace(' 슬라임', '')} ×${count}</span>`;
+          }).join('')}`
+        : '';
       $('#btn-speed').classList.toggle('on', g.speed > 1);
       $('#btn-auto').classList.toggle('on', g.autoStart);
     }

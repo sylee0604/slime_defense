@@ -76,6 +76,7 @@ kbd {
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
 }
 .banner.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.banner.long { font-size: clamp(0.9rem, 1.6vw, 1.15rem); border-radius: 18px; }
 .banner.boss { border-color: var(--red); color: #ffd0d5; background: rgba(90, 14, 28, 0.9); }
 .toast {
   position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
@@ -178,6 +179,12 @@ kbd {
   display: flex; flex-direction: column; gap: 7px; margin-top: auto; position: sticky; bottom: -12px;
   padding: 8px 0 12px; margin-bottom: -12px; background: linear-gradient(180deg, transparent, var(--panel) 18%);
 }
+.next-wave { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 0.72rem; }
+.next-wave:empty { display: none; }
+.nw-title { width: 100%; color: var(--muted); font-weight: 800; }
+.nw { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px 2px 4px; border-radius: 999px; background: rgba(255,255,255,0.07); font-weight: 800; }
+.nw i { width: 12px; height: 10px; border-radius: 50% 50% 40% 40%; background: linear-gradient(180deg, var(--c) 55%, var(--c2) 55%); }
+.nw.boss { background: rgba(255, 90, 106, 0.22); color: #ffc2c9; }
 .controls .row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 
 /* ---------- 화면 ---------- */
@@ -228,6 +235,10 @@ kbd {
 .theme-swamp .ground { fill: #5d7a3e; } .theme-swamp .road { stroke: #8a7a52; } .theme-swamp .road-edge { stroke: #645638; } .theme-swamp .pond { fill: #2e4a2e; }
 .theme-ruins .ground { fill: #4e9a48; } .theme-ruins .road { stroke: #b8ae96; } .theme-ruins .road-edge { stroke: #8a8070; } .theme-ruins .pond { fill: #9a9484; }
 .theme-crystal .ground { fill: #3c3350; } .theme-crystal .road { stroke: #7a6f92; } .theme-crystal .road-edge { stroke: #584e70; } .theme-crystal .pond { fill: #c77dff; }
+.theme-beach .ground { fill: #f0d9a0; } .theme-beach .road { stroke: #c9a46a; } .theme-beach .road-edge { stroke: #a3814e; } .theme-beach .pond { fill: #22b4d8; }
+.theme-graveyard .ground { fill: #3e4a3a; } .theme-graveyard .road { stroke: #6a6358; } .theme-graveyard .road-edge { stroke: #4a453e; } .theme-graveyard .pond { fill: #5aff9a; }
+.theme-sky .ground { fill: #8fdc7a; } .theme-sky .road { stroke: #f2e6c8; } .theme-sky .road-edge { stroke: #d6c8a6; } .theme-sky .pond { fill: #6fb8f0; }
+.theme-factory .ground { fill: #6a6e74; } .theme-factory .road { stroke: #3e4146; } .theme-factory .road-edge { stroke: #e0b020; } .theme-factory .pond { fill: #7cff3a; }
 .theme-castle .ground { fill: #3f3f46; } .theme-castle .road { stroke: #6e6470; } .theme-castle .road-edge { stroke: #4c4450; } .theme-castle .pond { fill: #b0182c; }
 .map-title { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 1.05rem; padding: 4px 4px 0; }
 .diff { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; font-weight: 800; }
@@ -236,6 +247,8 @@ kbd {
 .diff.d2 { background: #5a1f2a; color: #ffb3be; }
 .diff.d3 { background: #4a1f5a; color: #e3b3ff; }
 .diff.d4 { background: #1a0a10; color: #ff5a6a; border: 1px solid #ff5a6a; }
+.diff.d5 { background: #ff3b4e; color: #1a0006; box-shadow: 0 0 10px rgba(255, 59, 78, 0.6); }
+.map-meta .tag.pattern { color: #2a1d00; background: #ffb347; }
 .map-desc { color: var(--muted); font-size: 0.78rem; padding: 0 4px; line-height: 1.4; min-height: 2.8em; }
 .map-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; padding: 0 4px; font-weight: 800; font-size: 0.78rem; color: #ff8fa3; }
 .map-meta .waves { color: #9fe0b0; }
@@ -286,7 +299,7 @@ kbd {
   .info-card.hint { display: none; }
   .up-btn { min-height: 88px; }
   .up-btn kbd, .btn.big small { display: none; }
-  .controls { flex-direction: row; }
+  .controls { flex-direction: row; flex-wrap: wrap; }
   .controls .btn.big { flex: 1.3; padding: 11px 8px; font-size: 0.9rem; }
   .controls .row { flex: 1; }
   .topbar { top: 8px; left: 8px; right: 8px; gap: 5px; }
@@ -314,7 +327,7 @@ kbd {
   .shop-item .key { display: none; }
   .up-btn { min-height: 64px; padding: 6px; }
   .up-btn span, .up-btn kbd, .sel-head .portrait, .statline, .btn.big small { display: none; }
-  .controls { order: -1; position: static; margin: 0; padding: 0; background: none; flex-direction: row; }
+  .controls { order: -1; position: static; margin: 0; padding: 0; background: none; flex-direction: row; flex-wrap: wrap; }
   .controls .btn.big { flex: 1.2; padding: 8px 6px; font-size: 0.82rem; }
   .controls .row { flex: 1.6; }
   .controls .btn { padding: 7px 6px; font-size: 0.78rem; }
