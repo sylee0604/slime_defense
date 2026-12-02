@@ -162,7 +162,7 @@ export class Ui {
         <div class="title-block">
           <div class="title-slimes"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div>
           <h1>슬라임 러시 <span>디펜스</span></h1>
-          <p>마을로 몰려오는 슬라임을 막아라! 사람 영웅 8명을 배치하고 업그레이드해서 마지막 웨이브까지 버티세요. 맵 12개, 쉬움부터 악몽까지. 맵마다 적이 강해지는 패턴이 달라요.</p>
+          <p>마을로 몰려오는 슬라임을 막아라! 사람 영웅 8명을 배치하고 업그레이드해서 마지막 웨이브까지 버티세요. 맵 13개, 쉬움부터 극한까지. 맵마다 적이 강해지는 패턴이 달라요.</p>
         </div>
         <div class="map-grid">${cards}</div>
         <details class="bestiary"><summary>슬라임 도감 (${Object.keys(SLIMES).length}종)</summary><div class="bestiary-grid">${Object.values(SLIMES).map((d) => `

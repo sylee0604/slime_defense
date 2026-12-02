@@ -1164,6 +1164,7 @@ export class Game {
       t.model.body.position.y = Math.sin(performance.now() / 420 + t.uid) * 0.02 - a * 0.04;
     }
     this.effects.update(running ? dt * this.speed : dt * 0.5);
+    this.world?.update(dt);
   }
 
   private updateCamera(_dt: number): void {

@@ -233,12 +233,17 @@ const CHAOS: SpawnGroup[][] = [
   w(['overlord', 1, 1], ['titan', 1, 1, 15], ['purple', 150, 0.07, 3], ['armored', 60, 0.2, 6]),
 ];
 
-export type WaveSet = 'classic' | 'rush' | 'fortress' | 'boss' | 'chaos';
-export const WAVE_SETS: Record<WaveSet, SpawnGroup[][]> = { classic: CLASSIC, rush: RUSH, fortress: FORTRESS, boss: BOSS, chaos: CHAOS };
+// 종말: 혼돈의 면역 웨이브 위에 보스 러시의 보스들이 그대로 겹쳐 나온다.
+const BOSS_IDS: SlimeId[] = ['knight', 'dasher', 'king', 'queen', 'emperor', 'golem', 'phantom', 'titan', 'overlord'];
+const FINAL: SpawnGroup[][] = CHAOS.map((wave, i) => [...wave, ...BOSS[i].filter((g) => BOSS_IDS.includes(g.id))]);
+
+export type WaveSet = 'classic' | 'rush' | 'fortress' | 'boss' | 'chaos' | 'final';
+export const WAVE_SETS: Record<WaveSet, SpawnGroup[][]> = { classic: CLASSIC, rush: RUSH, fortress: FORTRESS, boss: BOSS, chaos: CHAOS, final: FINAL };
 export const WAVE_SET_LABEL: Record<WaveSet, string> = {
   classic: '기본',
   rush: '물량 러시',
   fortress: '철벽 요새',
   boss: '보스 러시',
   chaos: '혼돈의 면역',
+  final: '종말',
 };

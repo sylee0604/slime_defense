@@ -23,12 +23,15 @@ const PALETTES: Record<Theme, Palette> = {
   beach: { bg: 0x5ec8e8, ground: 0xf0d9a0, ground2: 0xe6cb8a, side: 0xb99a62, path: 0xc9a46a, pathEdge: 0xa3814e, water: 0x22b4d8 },
   graveyard: { bg: 0x1f2430, ground: 0x3e4a3a, ground2: 0x343f32, side: 0x2a2a2e, path: 0x6a6358, pathEdge: 0x4a453e, water: 0x5aff9a },
   sky: { bg: 0xa8dcff, ground: 0x8fdc7a, ground2: 0x7dcc6a, side: 0xf4f8ff, path: 0xf2e6c8, pathEdge: 0xd6c8a6, water: 0x6fc4ff },
+  void: { bg: 0x07060f, ground: 0x221d36, ground2: 0x1b1730, side: 0x120f20, path: 0x4a3f6e, pathEdge: 0xb06aff, water: 0x000000 },
   factory: { bg: 0x2e3238, ground: 0x6a6e74, ground2: 0x5e6268, side: 0x3a3d42, path: 0x3e4146, pathEdge: 0xe0b020, water: 0x7cff3a },
 };
 
 export class World {
   readonly group = new THREE.Group();
   readonly blockers: Blocker[] = [];
+  /** 매 프레임 천천히 회전시킬 장식 */
+  readonly spinners: THREE.Object3D[] = [];
   readonly paths: Path[];
   readonly palette: Palette;
 
@@ -52,6 +55,18 @@ export class World {
     this.group.add(slab);
 
     const rand = createSeededRandom(this.map.seed);
+    if (this.map.theme === 'void') {
+      const n = 500;
+      const pos = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        pos[i * 3] = (rand() - 0.5) * 120;
+        pos[i * 3 + 1] = -4 - rand() * 30;
+        pos[i * 3 + 2] = (rand() - 0.5) * 90;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      this.group.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xd8ccff, size: 0.18, sizeAttenuation: true })));
+    }
     if (this.map.theme === 'sky') {
       const cloud = mat(0xffffff, { rough: 1 });
       for (let i = 0; i < 18; i++) {
@@ -129,6 +144,29 @@ export class World {
       }
       const light = new THREE.PointLight(0xc77dff, 6, r * 4, 2);
       light.position.set(x, 1.6, z);
+      this.group.add(light);
+      return;
+    }
+    if (theme === 'void') {
+      // 블랙홀: 검은 구멍 + 빛나는 강착 원반
+      const hole = new THREE.Mesh(new THREE.CircleGeometry(r * 0.78, 48), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+      hole.rotation.x = -Math.PI / 2;
+      hole.position.set(x, 0.03, z);
+      this.group.add(hole);
+      const disk = new THREE.Mesh(
+        new THREE.RingGeometry(r * 0.78, r, 64),
+        new THREE.MeshBasicMaterial({ color: 0xb06aff, transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
+      );
+      disk.rotation.x = -Math.PI / 2;
+      disk.position.set(x, 0.04, z);
+      this.group.add(disk);
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(r * 0.9, 0.08, 6, 64), mat(0xff7ad9, { emissive: 0xff3ac0 }));
+      halo.rotation.x = Math.PI / 2 - 0.25;
+      halo.position.set(x, 0.6, z);
+      this.group.add(halo);
+      this.spinners.push(disk, halo);
+      const light = new THREE.PointLight(0xb06aff, 10, r * 4, 2);
+      light.position.set(x, 1.5, z);
       this.group.add(light);
       return;
     }
@@ -595,6 +633,24 @@ export class World {
         add(new THREE.SphereGeometry(0.4, 8, 6), mat(0x9aa0a6, { rough: 1 }), 0.1, 2.9, 0);
         radius = 0.6 * s;
       }
+    } else if (theme === 'void') {
+      if (k < 0.45) {
+        // 떠 있는 수정 파편
+        const cm = mat([0xb06aff, 0x5ad1ff, 0xff7ad9][Math.floor(rand() * 3)], { emissive: 0x5a2aa0, rough: 0.15, flat: true });
+        const shard = add(new THREE.OctahedronGeometry(0.45, 0), cm, 0, 1.2 + rand() * 0.6, 0);
+        shard.scale.y = 1.8;
+        this.spinners.push(shard);
+        add(new THREE.CylinderGeometry(0.35, 0.5, 0.25, 6), mat(0x2a2440, { flat: true }), 0, 0.12, 0);
+        radius = 0.55 * s;
+      } else if (k < 0.8) {
+        // 오벨리스크
+        add(new THREE.BoxGeometry(0.5, 2.2, 0.5), mat(0x1a1626, { rough: 0.4, metal: 0.4 }), 0, 1.1, 0);
+        add(new THREE.BoxGeometry(0.06, 1.6, 0.52), mat(0xb06aff, { emissive: 0x8a3aff }), 0, 1.1, 0);
+        radius = 0.5 * s;
+      } else {
+        add(new THREE.DodecahedronGeometry(0.6, 0), mat(0x2a2440, { flat: true, rough: 1 }), 0, 0.3, 0);
+        radius = 0.6 * s;
+      }
     } else {
       // castle
       if (k < 0.4) {
@@ -619,6 +675,10 @@ export class World {
     }
     this.group.add(g);
     return radius;
+  }
+
+  update(dt: number): void {
+    for (let i = 0; i < this.spinners.length; i++) this.spinners[i].rotation.y += dt * (0.3 + (i % 3) * 0.2);
   }
 
   dispose(): void {

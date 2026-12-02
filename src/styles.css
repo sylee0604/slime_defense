@@ -248,6 +248,8 @@ kbd {
 .diff.d3 { background: #4a1f5a; color: #e3b3ff; }
 .diff.d4 { background: #1a0a10; color: #ff5a6a; border: 1px solid #ff5a6a; }
 .diff.d5 { background: #ff3b4e; color: #1a0006; box-shadow: 0 0 10px rgba(255, 59, 78, 0.6); }
+.diff.d6 { background: linear-gradient(90deg, #8a3aff, #ff3ac0); color: #fff; box-shadow: 0 0 14px rgba(176, 106, 255, 0.8); }
+.theme-void .ground { fill: #221d36; } .theme-void .road { stroke: #4a3f6e; } .theme-void .road-edge { stroke: #b06aff; } .theme-void .pond { fill: #000; stroke: #b06aff; stroke-width: 0.6; }
 .map-meta .tag.pattern { color: #2a1d00; background: #ffb347; }
 .map-desc { color: var(--muted); font-size: 0.78rem; padding: 0 4px; line-height: 1.4; min-height: 2.8em; }
 .map-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; padding: 0 4px; font-weight: 800; font-size: 0.78rem; color: #ff8fa3; }

@@ -1,12 +1,12 @@
 import type { WaveSet } from './waves';
 
-export type Theme = 'meadow' | 'desert' | 'snow' | 'volcano' | 'swamp' | 'ruins' | 'crystal' | 'castle' | 'beach' | 'graveyard' | 'sky' | 'factory';
+export type Theme = 'meadow' | 'desert' | 'snow' | 'volcano' | 'swamp' | 'ruins' | 'crystal' | 'castle' | 'beach' | 'graveyard' | 'sky' | 'factory' | 'void';
 
 export interface MapDef {
   id: string;
   name: string;
   difficulty: string;
-  tier: number; // 0 쉬움 ~ 5 악몽
+  tier: number; // 0 쉬움 ~ 6 극한
   desc: string;
   theme: Theme;
   lives: number;
@@ -137,7 +137,27 @@ export const MAPS: MapDef[] = [
     ponds: [{ x: -15, z: 0, r: 2.0 }, { x: 0, z: -6, r: 2.0 }, { x: 0, z: 6, r: 2.0 }, { x: 14, z: 7, r: 2.0 }],
     propCount: 26, seed: 197,
   },
+  {
+    id: 'void', name: '차원의 고리', difficulty: '극한', tier: 6, theme: 'void', waveSet: 'final',
+    desc: '입구 바로 옆이 출구. 블랙홀을 한 바퀴 돌아 나간다. 혼돈 + 보스가 겹쳐 오는 최종 맵',
+    lives: 30, money: 1000, waves: 40, hpMul: 2.0, speedMul: 1.2, crowd: 1.2, bountyMul: 0.85,
+    paths: [ringPath(0, 0.5, 9, 3, -14, 28)],
+    ponds: [{ x: 0, z: 0.5, r: 4.2 }, { x: -15.5, z: 7.5, r: 2.2 }, { x: 15.5, z: 7.5, r: 2.2 }],
+    propCount: 26, seed: 211,
+  },
 ];
+
+/** 위쪽 가장자리에서 들어와 원을 한 바퀴 돌고 바로 옆으로 나가는 경로 */
+function ringPath(cx: number, cz: number, r: number, gap: number, edgeZ: number, steps: number): [number, number][] {
+  const a0 = Math.asin(gap / r);
+  const pts: [number, number][] = [[-gap, edgeZ]];
+  for (let i = 0; i <= steps; i++) {
+    const t = -a0 - ((Math.PI * 2 - 2 * a0) * i) / steps;
+    pts.push([+(cx + r * Math.sin(t)).toFixed(3), +(cz - r * Math.cos(t)).toFixed(3)]);
+  }
+  pts.push([gap, edgeZ]);
+  return pts;
+}
 
 export const FIELD = { minX: -20, maxX: 20, minZ: -12.5, maxZ: 12.5 };
 export const PATH_HALF_WIDTH = 1.15;
