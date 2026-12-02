@@ -138,6 +138,30 @@ export const MAPS: MapDef[] = [
     propCount: 26, seed: 197,
   },
   {
+    id: 'spiral', name: '모래 나선 미궁', difficulty: '악몽', tier: 5, theme: 'desert', waveSet: 'boss',
+    desc: '바깥에서 한가운데 신전까지 감겨 들어가는 나선. 길은 길지만 보스가 매우 단단하다',
+    lives: 40, money: 900, waves: 40, hpMul: 2.4, speedMul: 1.3, crowd: 1.2,
+    paths: [[[-22, -10], [17, -10], [17, 10], [-17, 10], [-17, -5], [12, -5], [12, 5], [-11, 5], [-11, 0], [3, 0]]],
+    ponds: [],
+    propCount: 14, seed: 223,
+  },
+  {
+    id: 'eight', name: '얼음 8자 회랑', difficulty: '악몽', tier: 5, theme: 'snow', waveSet: 'rush',
+    desc: '8자로 두 번 교차하는 길. 한가운데가 명당이지만 물량이 끝없이 몰려온다',
+    lives: 30, money: 800, waves: 40, hpMul: 2.0, speedMul: 1.4, crowd: 1.5, bountyMul: 0.7,
+    paths: [eightPath(12, 7, 0.5, -14, 40)],
+    ponds: [{ x: -7.5, z: 0.5, r: 2.2 }, { x: 7.5, z: 0.5, r: 2.2 }],
+    propCount: 24, seed: 229,
+  },
+  {
+    id: 'zigzag', name: '번개 협곡', difficulty: '악몽', tier: 5, theme: 'volcano', waveSet: 'fortress',
+    desc: '번개 모양으로 꺾이는 협곡. 강철·갑옷 부대가 쉬지 않고 밀려온다',
+    lives: 50, money: 1500, waves: 40, hpMul: 2.0, speedMul: 1.15, crowd: 1.15,
+    paths: [[[-22, -10], [-17, -10], [-12, 10], [-8, 10], [-3, -10], [1, -10], [6, 10], [10, 10], [15, -10], [22, -10]]],
+    ponds: [{ x: -12.5, z: -6, r: 2.0 }, { x: 6.5, z: -6, r: 2.0 }, { x: -2.5, z: 6.5, r: 2.0 }, { x: 15, z: 6, r: 2.0 }],
+    propCount: 22, seed: 233,
+  },
+  {
     id: 'void', name: '차원의 고리', difficulty: '극한', tier: 6, theme: 'void', waveSet: 'final',
     desc: '입구 바로 옆이 출구. 블랙홀을 한 바퀴 돌아 나간다. 혼돈 + 보스가 겹쳐 오는 최종 맵',
     lives: 30, money: 1000, waves: 40, hpMul: 2.0, speedMul: 1.2, crowd: 1.2, bountyMul: 0.85,
@@ -146,6 +170,19 @@ export const MAPS: MapDef[] = [
     propCount: 26, seed: 211,
   },
 ];
+
+/** 위쪽에서 들어와 8자를 그리며 두 번 교차하고 오른쪽으로 나가는 경로 */
+function eightPath(a: number, b: number, cz: number, edgeZ: number, steps: number): [number, number][] {
+  const t0 = (Math.PI * 3) / 4;
+  const t1 = (Math.PI * 5) / 2;
+  const pts: [number, number][] = [[+(a * Math.sin(t0)).toFixed(3), edgeZ]];
+  for (let i = 0; i <= steps; i++) {
+    const t = t0 + ((t1 - t0) * i) / steps;
+    pts.push([+(a * Math.sin(t)).toFixed(3), +(cz + b * Math.sin(2 * t)).toFixed(3)]);
+  }
+  pts.push([22, cz]);
+  return pts;
+}
 
 /** 위쪽 가장자리에서 들어와 원을 한 바퀴 돌고 바로 옆으로 나가는 경로 */
 function ringPath(cx: number, cz: number, r: number, gap: number, edgeZ: number, steps: number): [number, number][] {
